@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sushi Ryge · Carta sin alcohol</title>
+<base href="/">
+<meta property="og:title" content="Sushi Ryge · Carta sin alcohol">
+<meta property="og:description" content="Carta digital de Sushi Ryge sin bebidas alcohólicas: rolls, promociones, entradas y bebidas.">
+<meta name="description" content="Carta digital de Sushi Ryge sin bebidas alcohólicas: rolls, promociones, entradas y bebidas.">
+<meta property="og:image" content="https://marketingryge.github.io/img/48kqCqjz7EzAQpmoQ.webp">
+<meta name="claude:search" content="Carta digital interactiva de un restaurante de sushi para abrir desde un código QR en la mesa. El cliente recorre categorías, busca y filtra platos, recibe sugerencias y arma una lista de lo que quiere pedir con el total estimado. Diseño oscuro en negro, rojo y blanco, con fotos de cada roll.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálido y nocturno, como la barra de un sushi bar a las 9 pm
+   IDEA: la tablilla de madera lacada donde el itamae cuelga los platos del día
+   PICTURE: las fotos reales de cada roll, grandes, sobre laca negra
+   COLOUR and TYPE: negro laca, rojo Ryge, blanco arroz; Shippori Mincho + Zen Kaku Gothic
+   LAYOUT: una columna móvil, chips de categoría fijos, lista "Mi mesa" abajo */
+:root{color-scheme:dark;--bg:#0d0b0a;--panel:#171412;--line:#2a2522;--ink:#f6f1ea;--mute:#a89f95;--red:#d7261e;--red2:#ff4a3d}
+:root[data-theme=light]{color-scheme:light;--bg:#f7f2ea;--panel:#fff;--line:#e5ddd2;--ink:#17120f;--mute:#6f655c;--red:#c41e17;--red2:#c41e17}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:"Shippori Mincho",serif;line-height:1.05;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--red2);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.price{white-space:nowrap;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--red);color:#fff;padding:22px 0 26px;position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff6a5c,#a5130d 70%);opacity:.55}
+.top .wrap{position:relative;z-index:1}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand h1{font-size:clamp(34px,8vw,48px)}
+.brand span{font-size:14px;opacity:.9}
+.lede{margin:8px 0 16px;max-width:34ch;opacity:.95}
+.search{display:flex;gap:8px;background:rgba(0,0,0,.28);border-radius:14px;padding:4px 4px 4px 14px;align-items:center}
+.search input{flex:1;background:none;border:0;color:#fff;font-size:16px;height:44px;outline:none}
+.search input::placeholder{color:rgba(255,255,255,.75)}
+.search button{height:44px;padding:0 14px;border-radius:10px;border:0;background:#fff;color:#17120f;font-weight:700}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><h1>Sushi Ryge</h1><span id="local">Carta presencial</span></div>
+    <p class="lede">No es solo sushi, es Ryge.</p>
+    <div class="search"><input id="q" type="search" placeholder="Busca salmón, palta, tempura…" aria-label="Buscar en la carta"><button id="guess">¿Qué pido?</button></div>
+  </div>
+</header>
+
+<style>
+.today{margin:18px 0 6px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px}
+.today img{width:110px;height:110px;object-fit:cover;border-radius:12px;background:var(--line)}
+.today small{color:var(--red2);font-weight:700}
+.today h3{font-size:21px;margin:2px 0 4px}
+.today p{margin:0;color:var(--mute);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+</style>
+<div class="wrap"><div id="today"></div></div>
+
+<style>
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;scrollbar-width:none;max-width:760px;margin:0 auto}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:14px;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px;max-width:760px;margin:0 auto;scrollbar-width:none}
+.filters .chip{height:32px;font-size:13px}
+.filters .chip.on{background:var(--red);border-color:var(--red);color:#fff}
+</style>
+<nav class="nav">
+  <div class="chips" id="cats"></div>
+  <div class="filters" id="filters"></div>
+</nav>
+
+<style>
+.sec{padding-top:22px;scroll-margin-top:110px}
+.sec h2{font-size:26px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sec h2 small{font:400 13px "Zen Kaku Gothic New",sans-serif;color:var(--mute)}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.item .txt{display:flex;flex-direction:column;gap:4px}
+.item h3{font:700 17px/1.25 "Zen Kaku Gothic New",sans-serif}
+.item p{margin:0;color:var(--mute);font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.old{color:var(--mute);text-decoration:line-through;font-size:13px;white-space:nowrap}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.tag.top{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.pic{position:relative;width:104px;height:104px}
+.pic img,.pic .ph{width:104px;height:104px;object-fit:cover;border-radius:14px;background:var(--panel);display:block}
+.ph{display:grid!important;place-items:center;font-family:"Shippori Mincho",serif;font-size:28px;color:var(--red2);border:1px solid var(--line)}
+.add{position:absolute;right:-6px;bottom:-6px;width:40px;height:40px;border-radius:50%;border:3px solid var(--bg);background:var(--red);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center}
+.add b{font-size:15px}
+.empty{padding:40px 0;text-align:center;color:var(--mute)}
+.note{font-size:12px;color:var(--mute);margin:26px 0 0}
+</style>
+<main class="wrap" id="list"><p class="empty">Cargando carta…</p></main>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:8;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.bar button{width:100%;max-width:728px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;height:56px;padding:0 20px;border:0;border-radius:16px;background:var(--red);color:#fff;font-weight:700;font-size:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.bar[hidden]{display:none}
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.card{background:var(--panel);width:100%;max-width:760px;max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.card h2{font-size:26px}
+.card .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;font-size:20px}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:none;font-size:18px}
+.tot{display:flex;justify-content:space-between;font-size:20px;font-weight:700;padding:14px 0 4px;border-top:2px solid var(--ink)}
+.hint{color:var(--mute);font-size:13px;margin:6px 0 0}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+.opts .chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.lbl{font-weight:700;margin-top:6px}
+.btn{height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--red);color:#fff;font-weight:700;width:100%}
+.ghost{background:none;border:1px solid var(--line);color:var(--ink);margin-top:8px}
+</style>
+<div class="bar" id="bar" hidden><button id="openOrder"><span id="barN">Mi mesa</span><span class="price" id="barT"></span></button></div>
+
+<div class="sheet" id="orderSheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="ot">
+  <div class="hd"><h2 id="ot">Mi mesa</h2><button class="x" data-close aria-label="Cerrar">×</button></div>
+  <div id="orderList"></div>
+  <p class="hint">Muéstrale esta lista a tu garzón. Los precios son de referencia y pueden variar por local.</p>
+  <button class="btn ghost" id="clear">Vaciar lista</button>
+</div></div>
+
+<div class="sheet" id="guessSheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="gt">
+  <div class="hd"><h2 id="gt">¿No sabes qué pedir?</h2><button class="x" data-close aria-label="Cerrar">×</button></div>
+  <div class="lbl">¿Qué te tinca hoy?</div>
+  <div class="opts" data-k="mood">
+    <button class="chip on" data-v="any">De todo un poco</button><button class="chip" data-v="frito">Crujiente</button><button class="chip" data-v="sinarroz">Sin arroz</button><button class="chip" data-v="veggie">Veggie</button>
+  </div>
+  <div class="lbl">¿Cuántos son?</div>
+  <div class="opts" data-k="pax">
+    <button class="chip on" data-v="1">1</button><button class="chip" data-v="2">2</button><button class="chip" data-v="4">3 a 4</button><button class="chip" data-v="6">5 o más</button>
+  </div>
+  <button class="btn" id="doGuess">Sugiéreme</button>
+  <div id="guessOut"></div>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clp=n=>'$'+Math.round(n).toLocaleString('es-CL');
+const nice={'Seleccion Top':'Selección Top','Cocteleria Spritz':'Coctelería Spritz','Cafeteria':'Cafetería'};
+const days=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const today=days[new Date().getDay()];
+const FILTERS=[['top','Más pedidos'],['sinarroz','Sin arroz'],['veggie','Veggie']];
+const HIDE_NAMES=['Dr. Pepper','Dr. Pepper cream soda','Promo 60 Mix','Promo 100 Mix','Infusion','Stella Artois','Descorche','Dolbek Maqui','Redbull Sugar Free','Redbull Original','Redbull Yellow'].map(s=>s.toLowerCase());
+const HIDE_CATS=['Bebidas 1.5 L','Cafeteria','Cafetería'];
+const NO_ALC=true;
+const ALC_CATS=['Cervezas','Cócteles internacionales','Cocteleria Spritz','Coctelería Spritz','Vinos y Espumantes','Whisky','Gin','Pisco','Promo 2x','Licores','Tequila Shot','Cocteleria de Autor','Coctelería de Autor'];
+if(NO_ALC)HIDE_CATS.push(...ALC_CATS);
+let D={cats:[],items:[]},byId={},q='',active=new Set(),order={};
+try{order=JSON.parse(localStorage.getItem('ryge-mesa')||'{}')||{}}catch(e){order={}}
+const save=()=>{try{localStorage.setItem('ryge-mesa',JSON.stringify(order))}catch(e){}};
+const price=i=>i.dp&&i.dp<i.p?i.dp:i.p;
+const pic=(i,sz)=>i.img?`<img src="${esc(i.img)}" alt="" loading="lazy" width="${sz}" height="${sz}">`:`<div class="ph" aria-hidden="true">${esc(i.n.trim()[0]||'R')}</div>`;
+
+function match(i){
+  if(q){const t=(i.n+' '+i.d).toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');if(!q.split(/\s+/).every(w=>t.includes(w)))return false}
+  for(const f of active){if(f==='promo'){if(!(i.dp&&i.dp<i.p))return false}else if(!i.tags.includes(f))return false}
+  return true;
+}
+function catsOrdered(){
+  const c=D.cats.slice();const k=c.findIndex(x=>x.n==='Promoción '+today);
+  if(k>0)c.unshift(c.splice(k,1)[0]);
+  return c.filter(x=>!/^Promoción (Lunes|Martes|Miércoles)$/.test(x.n)||x.n==='Promoción '+today);
+}
+function itemHTML(i){
+  const n=order[i.id]||0,on=i.dp&&i.dp<i.p;
+  const tags=i.tags.map(t=>t==='top'?'<span class="tag top">Más pedido</span>':t==='sinarroz'?'<span class="tag">Sin arroz</span>':t==='veggie'?'<span class="tag">Veggie</span>':'').join('');
+  return `<article class="item"><div class="txt"><h3>${esc(i.n)}</h3>${i.d?`<p>${esc(i.d)}</p>`:''}<div class="row"><span class="price">${clp(price(i))}</span>${on?`<span class="old">${clp(i.p)}</span>`:''}${tags}</div></div>
+  <div class="pic">${pic(i,104)}<button class="add" data-add="${esc(i.id)}" aria-label="Agregar ${esc(i.n)}">${n?`<b>${n}</b>`:'+'}</button></div></article>`;
+}
+function render(){
+  const cs=catsOrdered();let html='',navs='';
+  for(const c of cs){
+    const its=D.items.filter(i=>i.c.includes(c.id)&&match(i));
+    if(!its.length)continue;
+    const name=c.n==='Promoción '+today?`Promo de hoy · ${today}`:(nice[c.n]||c.n);
+    navs+=`<button class="chip" data-go="c-${esc(c.id)}">${esc(name)}</button>`;
+    html+=`<section class="sec" id="c-${esc(c.id)}"><h2>${esc(name)}<small>${its.length}</small></h2>${its.map(itemHTML).join('')}</section>`;
+  }
+  $('#list').innerHTML=html?html+`<p class="note">Carta presencial con precios de referencia; pueden variar por local.${D.updated?' Actualizada el '+esc(new Date(D.updated).toLocaleString('es-CL',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))+'.':''}</p>`:'<p class="empty">No encontramos nada con ese filtro. Prueba con otra palabra.</p>';
+  $('#cats').innerHTML=navs;spy();bar();
+}
+function bar(){
+  const ids=Object.keys(order).filter(k=>order[k]>0&&byId[k]);
+  const n=ids.reduce((a,k)=>a+order[k],0),t=ids.reduce((a,k)=>a+order[k]*price(byId[k]),0);
+  $('#bar').hidden=!n;$('#barN').textContent=`Mi mesa · ${n} ${n===1?'plato':'platos'}`;$('#barT').textContent=clp(t);
+  $('#orderList').innerHTML=ids.length?ids.map(k=>{const i=byId[k];return `<div class="li"><div><b>${esc(i.n)}</b><div class="hint" style="margin:0">${clp(price(i))} c/u</div></div><div class="qty"><button data-dec="${esc(k)}" aria-label="Quitar uno">−</button><span>${order[k]}</span><button data-add="${esc(k)}" aria-label="Agregar uno">+</button></div><span class="price">${clp(price(i)*order[k])}</span></div>`}).join('')+`<div class="tot"><span>Total estimado</span><span class="price">${clp(t)}</span></div>`:'<p class="empty">Aún no agregas nada.</p>';
+}
+function setQty(id,d){order[id]=Math.max(0,(order[id]||0)+d);if(!order[id])delete order[id];save();
+  document.querySelectorAll(`[data-add="${CSS.escape(id)}"].add`).forEach(b=>b.innerHTML=order[id]?`<b>${order[id]}</b>`:'+');bar();}
+let io;
+function spy(){
+  if(io)io.disconnect();
+  io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){document.querySelectorAll('#cats .chip').forEach(b=>{const on=b.dataset.go===e.target.id;b.classList.toggle('on',on);if(on)b.scrollIntoView({inline:'center',block:'nearest'})})}},{rootMargin:'-120px 0px -70% 0px'});
+  document.querySelectorAll('.sec').forEach(s=>io.observe(s));
+}
+function heroToday(){
+  const c=D.cats.find(x=>x.n==='Promoción '+today);
+  const i=(c&&D.items.find(x=>x.c.includes(c.id)))||D.items.filter(x=>x.img&&!x.drink).sort((a,b)=>b.t-a.t)[0];
+  if(!i)return;
+  $('#today').innerHTML=`<div class="today">${pic(i,110)}<div><small>${c?'Promo de hoy · '+today:'El favorito de la casa'}</small><h3>${esc(i.n)}</h3><p>${esc(i.d)}</p><div class="row"><span class="price">${clp(price(i))}</span>${i.dp&&i.dp<i.p?`<span class="old">${clp(i.p)}</span>`:''}<button class="chip" data-add="${esc(i.id)}" style="height:34px">Agregar</button></div></div></div>`;
+}
+function suggest(){
+  const mood=$('[data-k=mood] .on').dataset.v,pax=+$('[data-k=pax] .on').dataset.v;
+  const food=D.items.filter(i=>!i.drink&&i.p>0&&!/promo/i.test(i.n));
+  let pool=food.filter(i=>mood==='any'||i.tags.includes(mood));if(pool.length<3)pool=food;
+  pool=pool.slice().sort((a,b)=>b.t-a.t).slice(0,14);
+  for(let k=pool.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[pool[k],pool[j]]=[pool[j],pool[k]]}
+  const n=pax<=1?2:pax<=2?3:pax<=4?4:6,pick=pool.slice(0,n);
+  const promos=D.items.filter(i=>/promo/i.test(i.n)&&i.dp&&i.p>0).sort((a,b)=>b.t-a.t);
+  const promo=pax>=4?promos[0]:null;
+  $('#guessOut').innerHTML=`<div class="lbl" style="margin-top:18px">Te sugerimos</div>${(promo?[promo,...pick.slice(0,n-2)]:pick).map(itemHTML).join('')}<button class="btn ghost" id="addAll">Agregar todo a Mi mesa</button>`;
+  $('#addAll').onclick=()=>{(promo?[promo,...pick.slice(0,n-2)]:pick).forEach(i=>setQty(i.id,1));close();$('#openOrder').click()};
+}
+const close=()=>document.querySelectorAll('.sheet').forEach(s=>s.hidden=true);
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-add]'),d=e.target.closest('[data-dec]'),g=e.target.closest('[data-go]'),f=e.target.closest('[data-f]'),o=e.target.closest('.opts .chip');
+  if(a)return setQty(a.dataset.add,1);
+  if(d)return setQty(d.dataset.dec,-1);
+  if(g)return document.getElementById(g.dataset.go)?.scrollIntoView({behavior:'smooth'});
+  if(f){const v=f.dataset.f;active.has(v)?active.delete(v):active.add(v);f.classList.toggle('on');f.setAttribute('aria-pressed',active.has(v));return render()}
+  if(o){o.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));o.classList.add('on');return}
+  if(e.target.closest('[data-close]')||e.target.classList.contains('sheet'))close();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('#openOrder').onclick=()=>{bar();$('#orderSheet').hidden=false};
+$('#guess').onclick=()=>{$('#guessOut').innerHTML='';$('#guessSheet').hidden=false};
+$('#doGuess').onclick=suggest;
+$('#clear').onclick=()=>{order={};save();render()};
+let tm;$('#q').addEventListener('input',e=>{clearTimeout(tm);tm=setTimeout(()=>{q=e.target.value.trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');render()},150)});
+$('#filters').innerHTML=FILTERS.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="false">${l}</button>`).join('');
+fetch('menu.json').then(r=>r.json()).then(j=>{const hc=new Set(j.cats.filter(c=>HIDE_CATS.includes(c.n)).map(c=>c.id));j.cats=j.cats.filter(c=>!hc.has(c.id));j.items=j.items.filter(i=>!HIDE_NAMES.includes(i.n.trim().toLowerCase())).map(i=>({...i,c:i.c.filter(c=>!hc.has(c))})).filter(i=>i.c.length);D=j;D.items.forEach(i=>byId[i.id]=i);heroToday();render()}).catch(()=>{$('#list').innerHTML='<p class="empty">No pudimos cargar la carta. Pide la carta impresa a tu garzón.</p>'});
+}
+</script>
+</body>
+</html>
