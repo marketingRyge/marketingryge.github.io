@@ -94,6 +94,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--red2);outline-o
 .ph{display:grid!important;place-items:center;font-family:"Shippori Mincho",serif;font-size:28px;color:var(--red2);border:1px solid var(--line)}
 .add{position:absolute;right:-6px;bottom:-6px;width:40px;height:40px;border-radius:50%;border:3px solid var(--bg);background:var(--red);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center}
 .add b{font-size:15px}
+.item{cursor:pointer}.item:active{opacity:.85}
+.det img,.det .ph{width:100%;height:auto;aspect-ratio:1/1;max-height:52vh;object-fit:cover;border-radius:16px;display:block;font-size:64px}
+.det h2{font-size:28px;margin:14px 0 6px}.det p{margin:0 0 12px;color:var(--mute);font-size:16px;line-height:1.55}
+.det .row{margin:0 0 16px}.det .price{font-size:22px}
 .empty{padding:40px 0;text-align:center;color:var(--mute)}
 .note{font-size:12px;color:var(--mute);margin:26px 0 0}
 </style>
@@ -128,6 +132,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--red2);outline-o
   <div id="orderList"></div>
   <p class="hint">Muéstrale esta lista a tu garzón. Los precios son de referencia y pueden variar por local.</p>
   <button class="btn ghost" id="clear">Vaciar lista</button>
+</div></div>
+
+<div class="sheet" id="itemSheet" hidden><div class="card det" role="dialog" aria-modal="true" aria-label="Detalle del plato">
+  <div class="hd" style="justify-content:flex-end;margin-bottom:6px"><button class="x" data-close aria-label="Cerrar">×</button></div>
+  <div id="itemBody"></div>
 </div></div>
 
 <div class="sheet" id="guessSheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="gt">
@@ -177,7 +186,7 @@ function catsOrdered(){
 function itemHTML(i){
   const n=order[i.id]||0,on=i.dp&&i.dp<i.p;
   const tags=i.tags.map(t=>t==='top'?'<span class="tag top">Más pedido</span>':t==='sinarroz'?'<span class="tag">Sin arroz</span>':t==='veggie'?'<span class="tag">Veggie</span>':'').join('');
-  return `<article class="item"><div class="txt"><h3>${esc(i.n)}</h3>${i.d?`<p>${esc(i.d)}</p>`:''}<div class="row"><span class="price">${clp(price(i))}</span>${on?`<span class="old">${clp(i.p)}</span>`:''}${tags}</div></div>
+  return `<article class="item" data-open="${esc(i.id)}" tabindex="0" role="button" aria-label="Ver ${esc(i.n)}"><div class="txt"><h3>${esc(i.n)}</h3>${i.d?`<p>${esc(i.d)}</p>`:''}<div class="row"><span class="price">${clp(price(i))}</span>${on?`<span class="old">${clp(i.p)}</span>`:''}${tags}</div></div>
   <div class="pic">${pic(i,104)}<button class="add" data-add="${esc(i.id)}" aria-label="Agregar ${esc(i.n)}">${n?`<b>${n}</b>`:'+'}</button></div></article>`;
 }
 function render(){
@@ -210,7 +219,7 @@ function heroToday(){
   const c=D.cats.find(x=>x.n==='Promoción '+today);
   const i=(c&&D.items.find(x=>x.c.includes(c.id)))||D.items.filter(x=>x.img&&!x.drink).sort((a,b)=>b.t-a.t)[0];
   if(!i)return;
-  $('#today').innerHTML=`<div class="today">${pic(i,110)}<div><small>${c?'Promo de hoy · '+today:'El favorito de la casa'}</small><h3>${esc(i.n)}</h3><p>${esc(i.d)}</p><div class="row"><span class="price">${clp(price(i))}</span>${i.dp&&i.dp<i.p?`<span class="old">${clp(i.p)}</span>`:''}<button class="chip" data-add="${esc(i.id)}" style="height:34px">Agregar</button></div></div></div>`;
+  $('#today').innerHTML=`<div class="today" data-open="${esc(i.id)}" style="cursor:pointer">${pic(i,110)}<div><small>${c?'Promo de hoy · '+today:'El favorito de la casa'}</small><h3>${esc(i.n)}</h3><p>${esc(i.d)}</p><div class="row"><span class="price">${clp(price(i))}</span>${i.dp&&i.dp<i.p?`<span class="old">${clp(i.p)}</span>`:''}<button class="chip" data-add="${esc(i.id)}" style="height:34px">Agregar</button></div></div></div>`;
 }
 function suggest(){
   const mood=$('[data-k=mood] .on').dataset.v,pax=+$('[data-k=pax] .on').dataset.v;
@@ -224,17 +233,22 @@ function suggest(){
   $('#guessOut').innerHTML=`<div class="lbl" style="margin-top:18px">Te sugerimos</div>${(promo?[promo,...pick.slice(0,n-2)]:pick).map(itemHTML).join('')}<button class="btn ghost" id="addAll">Agregar todo a Mi mesa</button>`;
   $('#addAll').onclick=()=>{(promo?[promo,...pick.slice(0,n-2)]:pick).forEach(i=>setQty(i.id,1));close();$('#openOrder').click()};
 }
+function openItem(id){const i=byId[id];if(!i)return;const n=order[id]||0,on=i.dp&&i.dp<i.p;
+  const tags=i.tags.map(t=>t==='top'?'<span class="tag top">Más pedido</span>':t==='sinarroz'?'<span class="tag">Sin arroz</span>':t==='veggie'?'<span class="tag">Veggie</span>':'').join('');
+  $('#itemBody').innerHTML=`${pic(i,420)}<h2>${esc(i.n)}</h2>${i.d?`<p>${esc(i.d)}</p>`:''}<div class="row"><span class="price">${clp(price(i))}</span>${on?`<span class="old">${clp(i.p)}</span>`:''}${tags}</div><button class="btn" data-add="${esc(i.id)}">${n?`Agregar otro · llevas ${n}`:'Agregar a Mi mesa'}</button>`;
+  $('#itemSheet').hidden=false;}
 const close=()=>document.querySelectorAll('.sheet').forEach(s=>s.hidden=true);
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-add]'),d=e.target.closest('[data-dec]'),g=e.target.closest('[data-go]'),f=e.target.closest('[data-f]'),o=e.target.closest('.opts .chip');
-  if(a)return setQty(a.dataset.add,1);
+  if(a){setQty(a.dataset.add,1);if(!$('#itemSheet').hidden)openItem(a.dataset.add);return}
+  const it=e.target.closest('[data-open]');if(it)return openItem(it.dataset.open);
   if(d)return setQty(d.dataset.dec,-1);
   if(g)return document.getElementById(g.dataset.go)?.scrollIntoView({behavior:'smooth'});
   if(f){const v=f.dataset.f;active.has(v)?active.delete(v):active.add(v);f.classList.toggle('on');f.setAttribute('aria-pressed',active.has(v));return render()}
   if(o){o.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));o.classList.add('on');return}
   if(e.target.closest('[data-close]')||e.target.classList.contains('sheet'))close();
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-open]')){e.preventDefault();openItem(e.target.dataset.open)}});
 $('#openOrder').onclick=()=>{bar();$('#orderSheet').hidden=false};
 $('#guess').onclick=()=>{$('#guessOut').innerHTML='';$('#guessSheet').hidden=false};
 $('#doGuess').onclick=suggest;
