@@ -162,7 +162,8 @@ const nice={'Seleccion Top':'Selección Top','Cocteleria Spritz':'Coctelería Sp
 const days=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const today=days[new Date().getDay()];
 const FILTERS=[['top','Más pedidos'],['sinarroz','Sin arroz'],['veggie','Veggie']];
-const HIDE_NAMES=['Dr. Pepper','Dr. Pepper cream soda','Promo 60 Mix','Promo 100 Mix','Infusion','Stella Artois','Descorche','Dolbek Maqui','Redbull Sugar Free','Redbull Original','Redbull Yellow','Promo 4','Especial Navideño'].map(s=>s.toLowerCase());
+const HIDE_NAMES=['Dr. Pepper','Dr. Pepper cream soda','Promo 60 Mix','Promo 100 Mix','Infusion','Stella Artois','Descorche','Dolbek Maqui','Redbull Sugar Free','Redbull Original','Redbull Yellow','Promo 4'].map(s=>s.toLowerCase());
+const NOTES={'especial navideño':'(válido solo en la sucursal de Santiago Centro)'};
 const HIDE_CATS=['Bebidas 1.5 L','Cafeteria','Cafetería'];
 const NO_ALC=true;
 const ALC_CATS=['Cervezas','Cócteles internacionales','Cocteleria Spritz','Coctelería Spritz','Vinos y Espumantes','Whisky','Gin','Pisco','Promo 2x','Licores','Tequila Shot','Cocteleria de Autor','Coctelería de Autor'];
@@ -255,7 +256,7 @@ $('#doGuess').onclick=suggest;
 $('#clear').onclick=()=>{order={};save();render()};
 let tm;$('#q').addEventListener('input',e=>{clearTimeout(tm);tm=setTimeout(()=>{q=e.target.value.trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');render()},150)});
 $('#filters').innerHTML=FILTERS.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="false">${l}</button>`).join('');
-fetch('menu.json').then(r=>r.json()).then(j=>{const hc=new Set(j.cats.filter(c=>HIDE_CATS.includes(c.n)).map(c=>c.id));j.cats=j.cats.filter(c=>!hc.has(c.id));j.items=j.items.filter(i=>!HIDE_NAMES.includes(i.n.trim().toLowerCase())).map(i=>({...i,c:i.c.filter(c=>!hc.has(c))})).filter(i=>i.c.length);D=j;D.items.forEach(i=>byId[i.id]=i);heroToday();render()}).catch(()=>{$('#list').innerHTML='<p class="empty">No pudimos cargar la carta. Pide la carta impresa a tu garzón.</p>'});
+fetch('menu.json').then(r=>r.json()).then(j=>{const hc=new Set(j.cats.filter(c=>HIDE_CATS.includes(c.n)).map(c=>c.id));j.cats=j.cats.filter(c=>!hc.has(c.id));j.items=j.items.filter(i=>!HIDE_NAMES.includes(i.n.trim().toLowerCase())).map(i=>({...i,c:i.c.filter(c=>!hc.has(c))})).filter(i=>i.c.length).map(i=>{const k=NOTES[i.n.trim().toLowerCase()];return k?{...i,n:i.n.trim()+' '+k}:i});D=j;D.items.forEach(i=>byId[i.id]=i);heroToday();render()}).catch(()=>{$('#list').innerHTML='<p class="empty">No pudimos cargar la carta. Pide la carta impresa a tu garzón.</p>'});
 }
 </script>
 </body>
